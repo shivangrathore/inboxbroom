@@ -148,6 +148,10 @@ const DEFAULT_SETTINGS = {
   defaultsVersion: DEFAULTS_VERSION,
 };
 
+// Gmail's inbox categories show up in the "Label as" menu but are not labels. Searching `-label:updates` drops the whole
+// Updates category, so one mail the AI once filed as "Updates" hid every Updates-category mail from triage.
+const GMAIL_CATEGORY_RE = /^(primary|social|promotions|updates|forums|purchases)$/i;
+const isUserLabel = (l) => !!String(l || "").trim() && !GMAIL_CATEGORY_RE.test(String(l).trim());
 const normLabel = (l) => String(l || "").trim().replace(/^\[|\]$/g, "").replace(/^[@#!]/, "").toLowerCase();
 function detectFormat(existing) {
   const user = (existing || []).filter(Boolean);
@@ -383,11 +387,11 @@ async function runInGmail(mode, { focus = false, create = false, ruleIds = null,
   }
   let rules = settings.rules.filter((r) => r.enabled);
   if (ruleIds) rules = settings.rules.filter((r) => ruleIds.includes(r.id));
-  const known = await getStore("knownLabels", []);
+  const known = (await getStore("knownLabels", [])).filter(isUserLabel);
   if (!ruleIds || ruleIds.includes("retention")) rules = [...rules, ...retentionRules(settings, known)];
   const cache = await getAiCache();
   const fmt = labelFormatFor(settings, known);
-  const excludeLabels = [...new Set([...(settings.ai.suggestedLabels || []).map((l) => resolveLabel(l, known, fmt)), ...Object.values(cache).map((c) => c.label).filter(Boolean)])];
+  const excludeLabels = [...new Set([...(settings.ai.suggestedLabels || []).map((l) => resolveLabel(l, known, fmt)), ...Object.values(cache).map((c) => c.label)])].filter(isUserLabel);
   const payload = {
     type: "run",
     mode,
@@ -706,7 +710,7 @@ function allowedLabels(ai, existing, settings) {
   const ignore = new Set((ai.ignoreLabels || []).map(normLabel));
   const fmt = labelFormatFor(settings || { labelFormat: "auto" }, existing);
   const set = new Map();
-  for (const l of existing || []) if (!ignore.has(normLabel(l)) && !/^cleaned/i.test(l)) set.set(normLabel(l), l);
+  for (const l of existing || []) if (isUserLabel(l) && !ignore.has(normLabel(l)) && !/^cleaned/i.test(l)) set.set(normLabel(l), l);
   for (const l of ai.suggestedLabels || []) if (!set.has(normLabel(l)) && !ignore.has(normLabel(l))) set.set(normLabel(l), fmt.replace("{name}", l));
   return [...set.values()].slice(0, 60);
 }
@@ -746,7 +750,7 @@ function senderLabel(st) {
   if (!st) return "";
   if (st.labelManual) return st.labelManual;
   const counts = st.labels || {};
-  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  const sorted = Object.entries(counts).filter(([l]) => isUserLabel(l)).sort((a, b) => b[1] - a[1]);
   if (!sorted.length) return "";
   const [top, n] = sorted[0];
   const second = sorted[1]?.[1] || 0;
@@ -758,7 +762,7 @@ async function aiClassify(items, rule, existingLabels = []) {
   const { ai } = settingsAll;
   const threshold = Number(ai.threshold) || 60;
   const labels = ai.labeling ? allowedLabels(ai, existingLabels, settingsAll) : [];
-  if (existingLabels?.length) await browser.storage.local.set({ knownLabels: existingLabels });
+  if (existingLabels?.length) await browser.storage.local.set({ knownLabels: existingLabels.filter(isUserLabel) });
   const stats = await getSenderStats();
   const out = [];
   const toModel = [];

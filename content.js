@@ -24,6 +24,8 @@
   let running = false;
   let undo = null; // this clean run's undo record: { label, marked, labeled: { label: [ids] }, warn }
   const UNDO_LABEL_RE = /^Broom (undo|restored)\b/i; // our bookkeeping labels, never offered to the AI
+  // Gmail's inbox categories appear in the "Label as" menu but are not labels: `label:updates` matches the whole Updates category
+  const GMAIL_CATEGORY_RE = /^(primary|social|promotions|updates|forums|purchases)$/i;
   const labelTerm = (l) => `label:${l.trim().replace(/\s+/g, "-")}`;
   let keepAliveTimer = null;
   const keepAlive = (on) => {
@@ -329,7 +331,7 @@
       }
     }
     const all = new Map();
-    for (const l of [...page, ...menu, ...nav]) if (l && !/^(inbox|starred|sent|drafts|spam|trash|important|all mail|snoozed|scheduled|chats|unread|categories|more)$/i.test(l) && !UNDO_LABEL_RE.test(l)) all.set(l.toLowerCase(), l);
+    for (const l of [...page, ...menu, ...nav]) if (l && !/^(inbox|starred|sent|drafts|spam|trash|important|all mail|snoozed|scheduled|chats|unread|categories|more)$/i.test(l) && !UNDO_LABEL_RE.test(l) && !GMAIL_CATEGORY_RE.test(l.trim())) all.set(l.toLowerCase(), l);
     return [...all.values()];
   }
 
