@@ -103,6 +103,7 @@ const DEFAULT_SETTINGS = {
   autoClean: false,
   autoIntervalHours: 24,
   returnToInbox: true,
+  undoEnabled: true, // tag what a run trashes/archives so it can be undone for UNDO_DAYS
   ai: {
     provider: "ollama", // ollama | openai | anthropic
     endpoint: "http://127.0.0.1:11434",
@@ -295,7 +296,7 @@ async function undoPayload() {
   const labels = await getStore("undoLabels", {});
   const now = Date.now();
   return {
-    undoLabel: undoLabelName(now),
+    undoLabel: (await getSettings()).undoEnabled !== false ? undoLabelName(now) : null, // older tags still expire when off
     dropLabels: Object.entries(labels).filter(([, v]) => v.undone || now - v.at > UNDO_DAYS * DAY_MS).map(([l]) => l),
     restoredLabel: (await getStore("restoredLabelMade", false)) ? RESTORED_LABEL : null,
   };

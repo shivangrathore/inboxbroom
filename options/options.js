@@ -148,6 +148,7 @@ async function loadInner() {
   const labelsForRet = [...new Set([...(s.ai.suggestedLabels || []), ...Object.keys(s.retention || {}).filter((k) => k !== "*"), "*"])];
   for (const l of labelsForRet) rb.appendChild(retentionRow(l, s.retention?.[l] || ""));
   $("returnToInbox").checked = s.returnToInbox !== false;
+  $("undoEnabled").checked = s.undoEnabled !== false;
   $("autoClean").checked = !!s.autoClean;
   $("autoInterval").value = s.autoIntervalHours || 24;
   $("aiProvider").value = s.ai.provider || "ollama";
@@ -241,6 +242,7 @@ async function save() {
       rules: readRules(),
       allowlist: $("allowlist").value.split("\n").map((l) => l.trim()).filter(Boolean),
       returnToInbox: $("returnToInbox").checked,
+      undoEnabled: $("undoEnabled").checked,
       labelFormat: $("labelFormat").value.trim() || "[{name}]",
       labelStyle: readLabelStyle(),
       theme: document.querySelector("#themeSeg button.active")?.dataset.v || "system",

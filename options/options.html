@@ -153,6 +153,7 @@ OLLAMA_ORIGINS="moz-extension://*,chrome-extension://*" ollama serve
           <div class="form-row"><div class="form-l"><div class="label">Appearance</div><div class="description">Applies to the popup, review page and settings.</div></div><div class="form-c"><div class="seg" id="themeSeg"><button data-v="system">System</button><button data-v="light">Light</button><button data-v="dark">Dark</button></div></div></div>
         </div>
         <div class="switches">
+          <label class="switch-row"><span><b>Undo for runs</b><span class="s">tags what a run trashes or archives with a temporary <code>Broom undo</code> label. Off: new runs have no Undo button, AI labels included; trashed mail stays in Gmail's Trash for 30 days</span></span><span class="switch"><input id="undoEnabled" type="checkbox" /><span></span></span></label>
           <label class="switch-row"><span><b>Return to where I was</b><span class="s">after a run, go back to the Gmail view you were on</span></span><span class="switch"><input id="returnToInbox" type="checkbox" /><span></span></span></label>
           <label class="switch-row"><span><b>Auto-clean</b><span class="s">every <input id="autoInterval" type="number" min="1" max="720" step="1" class="inline-num" /> hours · needs an open Gmail tab · red “!” on the icon if skipped</span></span><span class="switch"><input id="autoClean" type="checkbox" /><span></span></span></label>
         </div>
